@@ -111,19 +111,50 @@
   function loadLevel(idx) {
     levelIndex = idx;
     const lvl = LEVELS[levelIndex];
-    pot = { ...lvl.pot };
+    pot = {
+      ...lvl.pot,
+      shape: "rect",
+      state: "idle",
+      resetValue: lvl.pot.t
+    };
     token = {
       x: lvl.tokenStart.x,
       y: lvl.tokenStart.y,
       vx: 58,
       vy: 0,
       r: 13,
+      shape: "circle",
+      state: "idle",
+      resetValue: { ...lvl.tokenStart },
       onGround: false
     };
-    ledges = lvl.ledges.map((l) => ({ ...l, shattered: false }));
-    baffle = { ...lvl.baffle, currentH: 0 };
-    bridge = { ...lvl.bridge, currentY: lvl.bridge.yBase };
-    goal = { ...lvl.goal };
+    ledges = lvl.ledges.map((l) => ({
+      ...l,
+      shape: "rect",
+      state: "idle",
+      resetValue: l.integrity ?? 1.0,
+      shattered: false
+    }));
+    baffle = {
+      ...lvl.baffle,
+      shape: "rect",
+      state: "idle",
+      resetValue: 0,
+      currentH: 0
+    };
+    bridge = {
+      ...lvl.bridge,
+      shape: "rect",
+      state: "idle",
+      resetValue: lvl.bridge.yBase,
+      currentY: lvl.bridge.yBase
+    };
+    goal = {
+      ...lvl.goal,
+      shape: "circle",
+      state: "idle",
+      resetValue: { ...lvl.goal }
+    };
     gustTimer = 0;
     gustActive = false;
     particles = [];
@@ -223,17 +254,31 @@
     const voltsA = SUPPLY_VOLTS * (1 - pot.t);
     const voltsB = SUPPLY_VOLTS * pot.t;
 
-    // Twin Motor responses
+    // Twin Motor responses & interactive states (idle | selected | completed)
+    pot.state = draggingWiper ? "selected" : state === "won" ? "completed" : "idle";
+
     const targetBaffleH =
       voltsA >= baffle.minVolts
         ? baffle.maxH
         : (voltsA / baffle.minVolts) * baffle.maxH * 0.45;
     baffle.currentH += (targetBaffleH - baffle.currentH) * Math.min(1, dt * 6);
+    baffle.state =
+      voltsA >= baffle.minVolts
+        ? "completed"
+        : draggingWiper
+          ? "selected"
+          : "idle";
 
     const bridgeRatio = Math.min(1, voltsB / bridge.minVolts);
     const targetBridgeY =
       bridge.yBase + (bridge.yTarget - bridge.yBase) * bridgeRatio;
     bridge.currentY += (targetBridgeY - bridge.currentY) * Math.min(1, dt * 6);
+    bridge.state =
+      voltsB >= bridge.minVolts
+        ? "completed"
+        : draggingWiper
+          ? "selected"
+          : "idle";
 
     // Wind Gust Cycle (inactive on calm starter stage)
     if (lvl.gustForce > 0) {
@@ -338,6 +383,8 @@
     const dy = token.y - goal.y;
     if (Math.hypot(dx, dy) < goal.r + token.r) {
       state = "won";
+      goal.state = "completed";
+      pot.state = "completed";
       if (lvl.isStarter) starterCleared = true;
       const isFinal = levelIndex + 1 >= LEVELS.length;
       showOverlay(
@@ -418,8 +465,13 @@
       }
     }
 
-    // Motor A Wind-Guard Baffle
-    ctx.fillStyle = voltsA >= baffle.minVolts ? "#5eead4" : "#ff7b3b";
+    // Motor A Wind-Guard Baffle (idle | selected | completed)
+    ctx.fillStyle =
+      baffle.state === "completed"
+        ? "#5eead4"
+        : baffle.state === "selected"
+          ? "#ffd6ba"
+          : "#ff7b3b";
     ctx.fillRect(
       baffle.x,
       baffle.baseY - baffle.currentH,
@@ -427,17 +479,25 @@
       baffle.currentH
     );
 
-    // Motor B Quarry Lift Bridge
-    ctx.fillStyle = voltsB >= bridge.minVolts ? "#5eead4" : "#c084fc";
+    // Motor B Quarry Lift Bridge (idle | selected | completed)
+    ctx.fillStyle =
+      bridge.state === "completed"
+        ? "#5eead4"
+        : bridge.state === "selected"
+          ? "#ffd6ba"
+          : "#c084fc";
     ctx.fillRect(bridge.x, bridge.currentY, bridge.w, bridge.h);
 
-    // Goal Socket
+    // Goal Socket (idle | completed)
     ctx.beginPath();
     ctx.arc(goal.x, goal.y, goal.r, 0, Math.PI * 2);
-    ctx.strokeStyle = "#5eead4";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = goal.state === "completed" ? "#ffffff" : "#5eead4";
+    ctx.lineWidth = goal.state === "completed" ? 4 : 3;
     ctx.stroke();
-    ctx.fillStyle = "rgba(94, 234, 212, 0.16)";
+    ctx.fillStyle =
+      goal.state === "completed"
+        ? "rgba(94, 234, 212, 0.55)"
+        : "rgba(94, 234, 212, 0.16)";
     ctx.fill();
 
     // Lightweight Token
@@ -470,14 +530,26 @@
     ctx.fillStyle = "#5eead4";
     ctx.fillRect(pot.x, pot.y - 2, pot.t * pot.w, 4);
 
-    // Wiper Contact
+    // Wiper Contact (idle | selected | completed)
     const wiperX = pot.x + pot.t * pot.w;
+    if (pot.state === "selected") {
+      ctx.beginPath();
+      ctx.arc(wiperX, pot.y, 21, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     ctx.beginPath();
     ctx.arc(wiperX, pot.y, 15, 0, Math.PI * 2);
-    ctx.fillStyle = draggingWiper ? "#ffd6ba" : "#ff7b3b";
+    ctx.fillStyle =
+      pot.state === "completed"
+        ? "#5eead4"
+        : pot.state === "selected"
+          ? "#ffd6ba"
+          : "#ff7b3b";
     ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = "#5eead4";
+    ctx.strokeStyle = pot.state === "completed" ? "#ffffff" : "#5eead4";
     ctx.stroke();
 
     // Twin Motor Voltage Readouts
