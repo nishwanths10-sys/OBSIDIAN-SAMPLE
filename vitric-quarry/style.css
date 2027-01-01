@@ -27,7 +27,7 @@ body {
 
 .game-shell {
   width: 100%;
-  max-width: 980px;
+  max-width: min(980px, calc((100vh - 32px) * 16 / 9));
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -39,14 +39,22 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 10px 12px;
+  padding: 4px 10px 10px;
   gap: 12px;
+  min-height: 44px;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.hud-instr {
+  font-size: 0.8rem;
+  color: var(--muted);
+  border-left: 1px solid var(--border);
+  padding-left: 10px;
 }
 
 .brand .dot {
@@ -75,7 +83,8 @@ body {
 .canvas-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 960 / 580;
+  aspect-ratio: 960 / 540;
+  max-height: calc(100vh - 92px);
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid var(--border);

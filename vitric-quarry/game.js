@@ -18,7 +18,7 @@
     {
       name: "Basalt Shelf",
       hint: "Set Motor A >= 6.5V to raise the wind-guard baffle before the gust hits, while Motor B >= 4.5V keeps the lift bridge aligned.",
-      pot: { x: 140, y: 515, w: 680, t: 0.25 },
+      pot: { x: 140, y: 480, w: 680, t: 0.25 },
       tokenStart: { x: 120, y: 260 },
       goal: { x: 820, y: 260, r: 22 },
       gustInterval: 4.5,
@@ -36,7 +36,7 @@
     {
       name: "Vitric Gorge",
       hint: "Precise division! Motor A needs >= 7.2V to block strong gusts; Motor B needs >= 4.2V to hold the span.",
-      pot: { x: 140, y: 515, w: 680, t: 0.5 },
+      pot: { x: 140, y: 480, w: 680, t: 0.5 },
       tokenStart: { x: 110, y: 220 },
       goal: { x: 830, y: 220, r: 22 },
       gustInterval: 3.8,
@@ -54,7 +54,7 @@
     {
       name: "Obsidian Spire",
       hint: "Final calibration: keep Motor A >= 6.8V and Motor B >= 4.8V. Cleavage planes crack if the token lingers!",
-      pot: { x: 140, y: 515, w: 680, t: 0.15 },
+      pot: { x: 140, y: 480, w: 680, t: 0.15 },
       tokenStart: { x: 110, y: 200 },
       goal: { x: 840, y: 200, r: 22 },
       gustInterval: 3.2,
@@ -74,7 +74,7 @@
   // --- Game State ---
   let state = "menu"; // "menu" | "playing" | "won" | "lost"
   let levelIndex = 0;
-  let pot = { x: 140, y: 515, w: 680, t: 0.5 };
+  let pot = { x: 140, y: 480, w: 680, t: 0.5 };
   let draggingWiper = false;
 
   let token = { x: 120, y: 260, vx: 0, vy: 0, r: 13, onGround: false };
@@ -326,7 +326,7 @@
     }
 
     // Check Fall / Out of Bounds
-    if (token.y > 460 || token.x < 10 || token.x > W - 10) {
+    if (token.y > 425 || token.x < 10 || token.x > W - 10) {
       state = "lost";
       showOverlay(
         "TOKEN SHATTERED",
@@ -432,10 +432,10 @@
 
     // --- Vitric-Edge Potentiometer Assembly ---
     ctx.fillStyle = "#181322";
-    ctx.fillRect(30, 455, W - 60, 105);
+    ctx.fillRect(30, 425, W - 60, 95);
     ctx.strokeStyle = "#2c243b";
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(30, 455, W - 60, 105);
+    ctx.strokeRect(30, 425, W - 60, 95);
 
     // Track
     ctx.fillStyle = "#2c243b";
@@ -456,11 +456,11 @@
     // Twin Motor Voltage Readouts
     ctx.fillStyle = "#ece7f5";
     ctx.font = "bold 14px Segoe UI, sans-serif";
-    ctx.fillText(`MOTOR A (Baffle): ${voltsA.toFixed(1)}V`, pot.x, 486);
+    ctx.fillText(`MOTOR A (Baffle): ${voltsA.toFixed(1)}V`, pot.x, 452);
     ctx.fillText(
       `MOTOR B (Lift): ${voltsB.toFixed(1)}V`,
       pot.x + pot.w - 175,
-      486
+      452
     );
   }
 
