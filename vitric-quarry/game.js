@@ -16,8 +16,26 @@
   // --- Level Definitions ---
   const LEVELS = [
     {
+      name: "Calm Quarry",
+      hint: "Hint: Slide the wiper near center (~6.0V / 6.0V) to align the twin-motor lift.",
+      isStarter: true,
+      pot: { x: 140, y: 480, w: 680, t: 0.15 },
+      tokenStart: { x: 120, y: 260 },
+      goal: { x: 820, y: 260, r: 22 },
+      gustInterval: 999,
+      gustDuration: 0,
+      gustForce: 0,
+      ledges: [
+        { x: 70, y: 290, w: 280, h: 18, type: "solid" },
+        { x: 640, y: 290, w: 250, h: 18, type: "solid" }
+      ],
+      baffle: { x: 330, baseY: 290, maxH: 90, minVolts: 5.0 },
+      bridge: { x: 360, yBase: 375, yTarget: 290, w: 270, h: 16, minVolts: 5.5 }
+    },
+    {
       name: "Basalt Shelf",
-      hint: "Set Motor A >= 6.5V to raise the wind-guard baffle before the gust hits, while Motor B >= 4.5V keeps the lift bridge aligned.",
+      hint: "",
+      isStarter: false,
       pot: { x: 140, y: 480, w: 680, t: 0.25 },
       tokenStart: { x: 120, y: 260 },
       goal: { x: 820, y: 260, r: 22 },
@@ -88,6 +106,7 @@
   let particles = [];
   let shards = [];
   let lastTime = 0;
+  let starterCleared = false;
 
   function loadLevel(idx) {
     levelIndex = idx;
@@ -216,26 +235,31 @@
       bridge.yBase + (bridge.yTarget - bridge.yBase) * bridgeRatio;
     bridge.currentY += (targetBridgeY - bridge.currentY) * Math.min(1, dt * 6);
 
-    // Wind Gust Cycle
-    gustTimer += dt;
-    const cycle = lvl.gustInterval + lvl.gustDuration;
-    const phase = gustTimer % cycle;
-    gustActive = phase >= lvl.gustInterval;
+    // Wind Gust Cycle (inactive on calm starter stage)
+    if (lvl.gustForce > 0) {
+      gustTimer += dt;
+      const cycle = lvl.gustInterval + lvl.gustDuration;
+      const phase = gustTimer % cycle;
+      gustActive = phase >= lvl.gustInterval;
 
-    if (gustActive) {
-      gustLabel.textContent = "WIND: GUSTING!";
-      if (Math.random() < 0.65) {
-        particles.push({
-          x: W + 10,
-          y: 90 + Math.random() * 260,
-          vx: -480 - Math.random() * 220,
-          len: 24 + Math.random() * 34,
-          life: 1.0
-        });
+      if (gustActive) {
+        gustLabel.textContent = "WIND: GUSTING!";
+        if (Math.random() < 0.65) {
+          particles.push({
+            x: W + 10,
+            y: 90 + Math.random() * 260,
+            vx: -480 - Math.random() * 220,
+            len: 24 + Math.random() * 34,
+            life: 1.0
+          });
+        }
+      } else if (lvl.gustInterval - phase < 1.2) {
+        gustLabel.textContent = "WIND: WARNING";
+      } else {
+        gustLabel.textContent = "WIND: CALM";
       }
-    } else if (lvl.gustInterval - phase < 1.2) {
-      gustLabel.textContent = "WIND: WARNING";
     } else {
+      gustActive = false;
       gustLabel.textContent = "WIND: CALM";
     }
 
@@ -314,6 +338,7 @@
     const dy = token.y - goal.y;
     if (Math.hypot(dx, dy) < goal.r + token.r) {
       state = "won";
+      if (lvl.isStarter) starterCleared = true;
       const isFinal = levelIndex + 1 >= LEVELS.length;
       showOverlay(
         isFinal ? "QUARRY MASTERED" : "LEVEL COMPLETE",
@@ -358,10 +383,12 @@
     const voltsA = SUPPLY_VOLTS * (1 - pot.t);
     const voltsB = SUPPLY_VOLTS * pot.t;
 
-    // Hint text
-    ctx.fillStyle = "#9a8fb0";
-    ctx.font = "13px Segoe UI, sans-serif";
-    ctx.fillText(lvl.hint, 28, 30);
+    // Short hint on starter stage only, removed after success
+    if (lvl.hint && !starterCleared) {
+      ctx.fillStyle = "#5eead4";
+      ctx.font = "600 13px Segoe UI, sans-serif";
+      ctx.fillText(lvl.hint, 28, 30);
+    }
 
     // Wind particles
     ctx.strokeStyle = "rgba(94, 234, 212, 0.55)";
